@@ -1,10 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import Lenis from 'lenis';
 import { ThemeProvider } from '@/lib/theme';
 import { ToastProvider } from '@/components/ui/Toast';
 import { Navbar } from '@/components/sections/Navbar';
 import { Footer } from '@/components/sections/Footer';
+import { CursorBubble } from '@/components/ui/CursorBubble';
 import { AdminLogin } from '@/features/admin/AdminLogin';
 import { api, getAccessToken } from '@/lib/api';
 
@@ -72,10 +74,31 @@ function AdminRoute() {
 }
 
 function PublicLayout({ children }: { children: React.ReactNode }) {
+  useEffect(() => {
+    const lenis = new Lenis({
+      duration: 1.15,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+    });
+
+    let rafId = 0;
+    const raf = (time: number) => {
+      lenis.raf(time);
+      rafId = requestAnimationFrame(raf);
+    };
+    rafId = requestAnimationFrame(raf);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      lenis.destroy();
+    };
+  }, []);
+
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg-0)] text-[var(--text-0)]">
+    <div className="relative min-h-screen flex flex-col bg-[var(--bg-0)] text-[var(--text-0)]">
+      <CursorBubble />
       <Navbar />
-      <div className="flex-1">{children}</div>
+      <div className="relative z-10 flex-1">{children}</div>
       <Footer />
     </div>
   );

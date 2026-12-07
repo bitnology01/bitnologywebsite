@@ -20,7 +20,7 @@ const MILESTONES = [
   {
     year: 'Today',
     title: 'Scaling Digital Products',
-    desc: '[NEXT_MILESTONE_PLACEHOLDER]',
+    desc: 'Scaling custom SaaS, AI automation, and cloud-native platforms for ambitious startups and enterprises.',
   },
 ];
 

@@ -1,307 +1,311 @@
 import { useEffect, useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import {
+  Check,
+  FileSpreadsheet,
+  FileText,
+  MessageSquare,
+  Sparkles,
+  TrendingUp,
+} from 'lucide-react';
 
-interface HeroSystemVisualProps {
-  mouseOffset: { x: number; y: number };
-}
+const BEFORE_INPUTS = [
+  {
+    id: 0,
+    label: 'Paper Bills & PDFs',
+    icon: FileText,
+  },
+  {
+    id: 1,
+    label: 'Excel Sheets',
+    icon: FileSpreadsheet,
+  },
+  {
+    id: 2,
+    label: 'WhatsApp Orders',
+    icon: MessageSquare,
+  },
+];
 
-const FASTAPI_SNIPPET = `@app.get("/api/v1/health")
-async def health():
-    return {"status": "ok"}`;
+const AFTER_OUTPUTS = [
+  {
+    id: 0,
+    label: 'Instant Invoices Sent',
+  },
+  {
+    id: 1,
+    label: 'Stock & Accounts Updated',
+  },
+  {
+    id: 2,
+    label: 'Daily Profit Report on Phone',
+  },
+];
 
-export function HeroSystemVisual({ mouseOffset }: HeroSystemVisualProps) {
-  const reducedMotion = useReducedMotion();
-  const [typedLength, setTypedLength] = useState(
-    reducedMotion ? FASTAPI_SNIPPET.length : 0
-  );
+export function HeroSystemVisual({
+  mouseOffset = { x: 0, y: 0 },
+}: {
+  mouseOffset?: { x: number; y: number };
+}) {
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [activeSeq, setActiveSeq] = useState(0);
 
+  // Sequentially light up the 3 automated outputs in a calm 4-second cycle
   useEffect(() => {
-    if (reducedMotion) {
-      setTypedLength(FASTAPI_SNIPPET.length);
-      return;
-    }
+    if (hoveredIndex !== null) return;
+    const timer = setInterval(() => {
+      setActiveSeq((prev) => (prev + 1) % AFTER_OUTPUTS.length);
+    }, 1333);
+    return () => clearInterval(timer);
+  }, [hoveredIndex]);
 
-    let index = 0;
-    const interval = setInterval(() => {
-      index += 1;
-      if (index <= FASTAPI_SNIPPET.length) {
-        setTypedLength(index);
-      } else {
-        clearInterval(interval);
-      }
-    }, 36);
-
-    return () => clearInterval(interval);
-  }, [reducedMotion]);
-
-  const px = (depth: number) =>
-    reducedMotion ? 0 : mouseOffset.x * depth;
-  const py = (depth: number) =>
-    reducedMotion ? 0 : mouseOffset.y * depth;
+  const highlightedIndex = hoveredIndex !== null ? hoveredIndex : activeSeq;
 
   return (
-    <div
-      className="hidden lg:block relative w-full max-w-[560px] h-[470px] mx-auto select-none"
-      aria-hidden="true"
+    <motion.div
+      initial={{ opacity: 0, x: 24, y: 24, scale: 0.96 }}
+      animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+      transition={{ duration: 1.0, delay: 0.45, ease: [0.22, 1, 0.36, 1] }}
+      className="relative mx-auto w-full max-w-xl select-none"
+      style={{
+        transform: `perspective(1000px) rotateX(${mouseOffset.y * -2.5}deg) rotateY(${mouseOffset.x * 2.5}deg)`,
+        transition: 'transform 180ms ease-out',
+      }}
     >
-      {/* SVG Circuit Line connecting top dark dot -> browser -> bottom blue dot with 6s glowing pulse */}
-      <svg
-        viewBox="0 0 560 470"
-        className="pointer-events-none absolute inset-0 h-full w-full z-20 overflow-visible"
-        fill="none"
-      >
-        <defs>
-          <filter id="circuitGlow" x="-40%" y="-40%" width="180%" height="180%">
-            <feGaussianBlur stdDeviation="3.5" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-          <path
-            id="bitnologyCircuitPath"
-            d="M 108 42 L 108 92 Q 108 112 128 112 L 430 112 Q 450 112 450 132 L 450 356 Q 450 376 430 376 L 372 376 L 372 426"
-          />
-        </defs>
+      {/* Subtle radial glow behind showcase */}
+      <div
+        aria-hidden="true"
+        className="absolute -inset-6 rounded-3xl bg-[radial-gradient(circle_at_50%_45%,rgba(29,78,216,0.16),transparent_70%)] blur-2xl"
+      />
 
-        {/* Base subtle circuit trace */}
-        <use
-          href="#bitnologyCircuitPath"
-          stroke="currentColor"
-          className="text-[#001EFF]/25 dark:text-[#4d6bff]/30"
-          strokeWidth="1.75"
-          strokeLinecap="round"
-        />
-
-        {/* Top small dark dot */}
-        <circle
-          cx="108"
-          cy="42"
-          r="5"
-          className="fill-[#0f172a] dark:fill-[#cbd5e1] stroke-[var(--bg-0)]"
-          strokeWidth="2"
-        />
-
-        {/* Bottom blue dot */}
-        <circle cx="372" cy="426" r="5.5" fill="#001EFF" />
-
-        {/* Ripple at bottom blue dot every ~6s */}
-        {!reducedMotion && (
-          <circle
-            cx="372"
-            cy="426"
-            r="6"
-            stroke="#001EFF"
-            strokeWidth="2"
-            fill="none"
-          >
-            <animate
-              attributeName="r"
-              values="5;18;5"
-              keyTimes="0;0.25;1"
-              dur="6s"
-              begin="3.4s"
-              repeatCount="indefinite"
-            />
-            <animate
-              attributeName="opacity"
-              values="0.9;0;0"
-              keyTimes="0;0.25;1"
-              dur="6s"
-              begin="3.4s"
-              repeatCount="indefinite"
-            />
-          </circle>
-        )}
-
-        {/* Glowing blue pulse traveling along the circuit every ~6s */}
-        {!reducedMotion && (
-          <circle r="4.5" fill="#4d6bff" filter="url(#circuitGlow)">
-            <animateMotion
-              dur="6s"
-              repeatCount="indefinite"
-              keyPoints="0;1;1"
-              keyTimes="0;0.58;1"
-              calcMode="linear"
-            >
-              <mpath href="#bitnologyCircuitPath" />
-            </animateMotion>
-            <animate
-              attributeName="opacity"
-              values="0;1;1;0;0"
-              keyTimes="0;0.05;0.55;0.6;1"
-              dur="6s"
-              repeatCount="indefinite"
-            />
-          </circle>
-        )}
-      </svg>
-
-      {/* CENTER: Glass Browser-Window Mockup (layer 1: ~8px parallax) */}
+      {/* Floating Showcase Card */}
       <motion.div
-        style={{
-          transform: `translate3d(${px(8)}px, ${py(8)}px, 0)`,
-        }}
-        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[380px] rounded-2xl border border-[var(--border-strong)] bg-[var(--glass)] backdrop-blur-xl shadow-[0_28px_60px_-15px_rgba(0,0,0,0.38)] overflow-hidden z-10 transition-transform duration-150 ease-out"
+        animate={{ y: [0, -4, 0] }}
+        transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+        className="relative rounded-2xl border border-slate-200/80 dark:border-[var(--border-subtle)] bg-white/90 dark:bg-[var(--bg-1)]/95 backdrop-blur-md p-6 shadow-xl shadow-slate-200/60 dark:shadow-black/25 transition-colors duration-200"
       >
-        {/* Browser Chrome */}
-        <div className="flex items-center justify-between px-4 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-2)]/70">
-          <div className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-red-400/80" />
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
-          </div>
-          <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-1)] px-3 py-0.5 text-[10px] font-mono-label text-[var(--text-2)]">
-            portal.bitnology.dev
-          </span>
-          <span className="h-2 w-2 rounded-full bg-emerald-400" />
-        </div>
-
-        {/* Mini Portal UI */}
-        <div className="p-4 space-y-3.5">
-          {/* Mini Nav */}
-          <div className="flex items-center justify-between">
-            <div className="h-2.5 w-16 rounded-full bg-[#001EFF]/75" />
-            <div className="flex gap-2">
-              <div className="h-2 w-8 rounded-full bg-[var(--border-strong)]" />
-              <div className="h-2 w-8 rounded-full bg-[var(--border-strong)]" />
-              <div className="h-2 w-8 rounded-full bg-[var(--border-strong)]" />
-            </div>
+        {/* STAGE 1: BEFORE — MANUAL & SLOW */}
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+              Before: Manual &amp; Slow
+            </span>
+            <span className="rounded-full bg-amber-50 dark:bg-amber-500/15 border border-amber-200/80 dark:border-amber-500/25 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+              4+ hrs/day wasted
+            </span>
           </div>
 
-          {/* Hero Skeleton / [WIT_SCREENSHOT] slot */}
-          <div className="rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-0)]/80 p-3.5 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-mono-label text-[#4d6bff]">
-                [WIT_SCREENSHOT]
-              </span>
-              <span className="text-[9px] font-mono-label text-[var(--text-2)]">
-                16:9 preview
-              </span>
-            </div>
-            <div className="h-3 w-3/4 rounded bg-[var(--bg-2)]" />
-            <div className="h-2 w-1/2 rounded bg-[var(--bg-2)]/70" />
-            <div className="pt-1 flex gap-2">
-              <div className="h-5 w-16 rounded-md bg-[#001EFF]/85" />
-              <div className="h-5 w-14 rounded-md border border-[var(--border-strong)]" />
-            </div>
-          </div>
-
-          {/* 3 Mini Cards */}
           <div className="grid grid-cols-3 gap-2">
-            {[1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-1)]/85 p-2.5 space-y-1.5"
-              >
-                <div className="h-2 w-5 rounded bg-[#001EFF]/40" />
-                <div className="h-2 w-full rounded bg-[var(--bg-2)]" />
-                <div className="h-1.5 w-2/3 rounded bg-[var(--bg-2)]/70" />
+            {BEFORE_INPUTS.map((item, idx) => {
+              const Icon = item.icon;
+              const isHighlighted = highlightedIndex === idx;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onMouseEnter={() => setHoveredIndex(idx)}
+                  onMouseLeave={() => setHoveredIndex(null)}
+                  className={`flex flex-col sm:flex-row items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2.5 text-center transition-all cursor-pointer ${
+                    isHighlighted
+                      ? 'border-blue-400 bg-blue-50/90 dark:bg-blue-500/15 text-blue-800 dark:text-blue-200 shadow-sm'
+                      : 'border-amber-200/70 dark:border-amber-500/20 bg-amber-50/60 dark:bg-amber-500/5 text-slate-700 dark:text-slate-300 hover:border-blue-300'
+                  }`}
+                >
+                  <Icon
+                    size={15}
+                    className={`shrink-0 ${
+                      isHighlighted
+                        ? 'text-blue-600 dark:text-blue-400'
+                        : 'text-amber-600 dark:text-amber-400'
+                    }`}
+                  />
+                  <span className="text-[11px] font-medium leading-tight">
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* STAGE 2: ANIMATED CONNECTOR & BITNOLOGY SMART HUB */}
+        <div className="relative my-2 flex flex-col items-center justify-center">
+          <svg
+            viewBox="0 0 360 72"
+            className="w-full h-16 overflow-visible"
+            aria-hidden="true"
+          >
+            {/* 3 Converging Paths from Stage 1 to Center Hub */}
+            <path
+              d="M60,0 C60,26 180,14 180,36"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              className="text-slate-200 dark:text-slate-700"
+            />
+            <path
+              d="M180,0 L180,36"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              className="text-slate-200 dark:text-slate-700"
+            />
+            <path
+              d="M300,0 C300,26 180,14 180,36"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              className="text-slate-200 dark:text-slate-700"
+            />
+
+            {/* Downward Line from Hub to Stage 3 */}
+            <path
+              d="M180,36 L180,72"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              className="text-blue-300 dark:text-blue-700"
+            />
+
+            {/* Glowing Blue Light Pulses Traveling Along Paths (2.8s Loop) */}
+            <motion.circle
+              r="3.8"
+              fill="#2563EB"
+              initial={{ cx: 60, cy: 0, opacity: 0 }}
+              animate={{
+                cx: [60, 110, 180, 180],
+                cy: [0, 18, 36, 72],
+                opacity: [0, 1, 1, 0],
+              }}
+              transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut' }}
+            />
+            <motion.circle
+              r="3.8"
+              fill="#2563EB"
+              initial={{ cx: 180, cy: 0, opacity: 0 }}
+              animate={{
+                cx: [180, 180, 180],
+                cy: [0, 36, 72],
+                opacity: [0, 1, 0],
+              }}
+              transition={{
+                duration: 2.8,
+                delay: 0.93,
+                repeat: Infinity,
+                ease: 'easeInOut',
+              }}
+            />
+            <motion.circle
+              r="3.8"
+              fill="#2563EB"
+              initial={{ cx: 300, cy: 0, opacity: 0 }}
+              animate={{
+                cx: [300, 250, 180, 180],
+                cy: [0, 18, 36, 72],
+                opacity: [0, 1, 1, 0],
+              }}
+              transition={{
+                duration: 2.8,
+                delay: 1.86,
+                repeat: Infinity,
+                ease: 'easeInOut',
+              }}
+            />
+          </svg>
+
+          {/* Central Bitnology Smart Hub */}
+          <div className="absolute top-1/2 -translate-y-1/2 flex items-center justify-center">
+            <motion.span
+              animate={{ scale: [1, 1.35, 1], opacity: [0.45, 0, 0.45] }}
+              transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+              className="absolute h-12 w-12 rounded-full bg-blue-500/35"
+            />
+            <div className="relative flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg shadow-blue-500/30">
+              <Sparkles size={18} />
+            </div>
+          </div>
+        </div>
+
+        {/* STAGE 3: AFTER — AUTOMATED & DONE */}
+        <div className="rounded-2xl border border-blue-100 dark:border-blue-500/20 bg-gradient-to-br from-blue-50/70 via-white to-emerald-50/40 dark:from-blue-950/30 dark:via-[var(--bg-0)] dark:to-emerald-950/20 p-4 space-y-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+              After: Automated &amp; Done
+            </span>
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+              <TrendingUp size={13} />
+              +15 hrs/wk saved
+            </span>
+          </div>
+
+          {/* Mini Animated Upward Revenue / Progress Chart */}
+          <div className="rounded-xl border border-slate-200/70 dark:border-[var(--border-subtle)] bg-white/90 dark:bg-[var(--bg-1)] px-3.5 py-2.5 flex items-center justify-between gap-4">
+            <div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                Daily Business Efficiency
               </div>
-            ))}
+              <div className="text-lg font-bold text-slate-900 dark:text-white leading-tight">
+                80% Faster Operations
+              </div>
+            </div>
+            <svg viewBox="0 0 120 38" className="w-28 h-9 shrink-0 overflow-visible">
+              <defs>
+                <linearGradient id="miniChartFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#1D4ED8" stopOpacity="0.25" />
+                  <stop offset="100%" stopColor="#1D4ED8" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M2,34 L26,28 L52,22 L78,14 L118,4 L118,38 L2,38 Z"
+                fill="url(#miniChartFill)"
+              />
+              <motion.path
+                d="M2,34 L26,28 L52,22 L78,14 L118,4"
+                fill="none"
+                stroke="#1D4ED8"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeDasharray="140"
+                initial={{ strokeDashoffset: 140 }}
+                animate={{ strokeDashoffset: 0 }}
+                transition={{ duration: 1.2, delay: 1.1, ease: 'easeOut' }}
+              />
+              <circle cx="118" cy="4" r="3.5" fill="#10B981" />
+            </svg>
+          </div>
+
+          {/* 3 Clean Status Badges Lighting Up in Sequence */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {AFTER_OUTPUTS.map((out, idx) => {
+              const isLit = highlightedIndex === idx;
+              return (
+                <div
+                  key={out.id}
+                  className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-2 transition-all duration-300 ${
+                    isLit
+                      ? 'border-emerald-300 dark:border-emerald-500/40 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 shadow-sm scale-[1.02]'
+                      : 'border-slate-200/80 dark:border-[var(--border-subtle)] bg-white/80 dark:bg-[var(--bg-1)] text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  <span
+                    className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
+                      isLit
+                        ? 'bg-emerald-500 text-white'
+                        : 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'
+                    }`}
+                  >
+                    <Check size={10} strokeWidth={3} />
+                  </span>
+                  <span className="text-[11px] font-semibold leading-tight">
+                    {out.label}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </div>
       </motion.div>
-
-      {/* FLOATING CARD A: KPI Card ("99.9% uptime" + animated sparkline) */}
-      <motion.div
-        style={{
-          transform: `translate3d(${px(-11)}px, ${py(-11)}px, 0)`,
-        }}
-        animate={reducedMotion ? undefined : { y: [0, -7, 0] }}
-        transition={{ duration: 6.5, repeat: Infinity, ease: 'easeInOut' }}
-        className="absolute left-0 top-6 w-48 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-1)]/95 backdrop-blur-md p-3.5 shadow-xl z-30"
-      >
-        <div className="text-[10px] font-mono-label uppercase tracking-wider text-[var(--text-2)]">
-          System Reliability
-        </div>
-        <div className="mt-1 flex items-baseline justify-between">
-          <span className="text-lg font-display font-bold text-[var(--text-0)]">
-            99.9% uptime
-          </span>
-        </div>
-        <svg viewBox="0 0 140 32" className="mt-2 h-7 w-full" fill="none">
-          <path
-            d="M2 24 L22 20 L40 22 L62 12 L84 15 L106 8 L138 5"
-            stroke="#10B981"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeDasharray="180"
-            strokeDashoffset={reducedMotion ? 0 : 180}
-          >
-            {!reducedMotion && (
-              <animate
-                attributeName="stroke-dashoffset"
-                values="180;0;0;180"
-                keyTimes="0;0.45;0.85;1"
-                dur="4s"
-                repeatCount="indefinite"
-              />
-            )}
-          </path>
-        </svg>
-      </motion.div>
-
-      {/* FLOATING CARD B: Code Card (FastAPI typing snippet) */}
-      <motion.div
-        style={{
-          transform: `translate3d(${px(12)}px, ${py(-9)}px, 0)`,
-        }}
-        animate={reducedMotion ? undefined : { y: [0, 8, 0] }}
-        transition={{ duration: 7.5, repeat: Infinity, ease: 'easeInOut' }}
-        className="absolute right-0 top-12 w-60 rounded-2xl border border-[var(--border-strong)] bg-[#0b1120] text-slate-100 p-3.5 shadow-2xl z-30"
-      >
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-[10px] font-mono-label text-sky-400">main.py</span>
-          <span className="text-[9px] font-mono-label text-slate-400">FastAPI</span>
-        </div>
-        <pre className="font-mono-label text-[11px] leading-relaxed text-slate-200 whitespace-pre-wrap">
-          {FASTAPI_SNIPPET.slice(0, typedLength)}
-          {!reducedMotion && typedLength < FASTAPI_SNIPPET.length && (
-            <span className="inline-block w-1.5 h-3.5 bg-[#4d6bff] ml-0.5 align-middle animate-pulse" />
-          )}
-        </pre>
-      </motion.div>
-
-      {/* FLOATING CARD C: Status Chip ("Deployed" + green pulsing dot) */}
-      <motion.div
-        style={{
-          transform: `translate3d(${px(-10)}px, ${py(10)}px, 0)`,
-        }}
-        animate={reducedMotion ? undefined : { y: [0, -6, 0] }}
-        transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
-        className="absolute left-6 bottom-12 inline-flex items-center gap-2.5 rounded-full border border-emerald-500/30 bg-[var(--bg-1)]/95 backdrop-blur-md px-4 py-2 shadow-lg z-30"
-      >
-        <span className="relative flex h-2.5 w-2.5">
-          {!reducedMotion && (
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-          )}
-          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
-        </span>
-        <span className="text-xs font-mono-label font-semibold text-[var(--text-0)]">
-          Deployed
-        </span>
-      </motion.div>
-
-      {/* FLOATING CARD D: Tech Chips (React, Python, PostgreSQL) */}
-      <motion.div
-        style={{
-          transform: `translate3d(${px(10)}px, ${py(11)}px, 0)`,
-        }}
-        animate={reducedMotion ? undefined : { y: [0, 7, 0] }}
-        transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-        className="absolute right-2 bottom-6 flex items-center gap-2 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-1)]/95 backdrop-blur-md px-3.5 py-2.5 shadow-xl z-30"
-      >
-        {['React', 'Python', 'PostgreSQL'].map((tech) => (
-          <span
-            key={tech}
-            className="rounded-lg bg-[var(--bg-2)] px-2.5 py-1 text-[11px] font-mono-label font-medium text-[var(--text-0)] border border-[var(--border-subtle)]"
-          >
-            {tech}
-          </span>
-        ))}
-      </motion.div>
-    </div>
+    </motion.div>
   );
 }
