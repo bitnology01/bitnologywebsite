@@ -180,6 +180,32 @@ export const CASE_STUDIES_DATA: CaseStudyItem[] = [
     gallery: ['/assets/wit/preview-1.png'],
     published: true,
   },
+  {
+    id: 2,
+    slug: 'padmashali-matrimony',
+    title: 'Padmashali Matrimony — Community Matchmaking Platform',
+    client: 'Padmashali Community',
+    industry: 'Community & Matrimony',
+    service: 'Web and Mobile Development',
+    summary:
+      'Full-stack community matrimony platform comprising a member portal, an admin verification console, and a secure backend API for privacy-first matchmaking.',
+    context:
+      'Community matchmaking traditionally relied on informal referrals, PDF biodatas, and fragmented messaging groups. Padmashali Matrimony brings the entire discovery and verification experience into a dedicated, modern web platform.',
+    challenge:
+      'Balancing ease of profile discovery with strict member privacy, profile authenticity, and straightforward moderation for community administrators.',
+    approach:
+      'Architected a decoupled three-tier system with a member-facing client app, an isolated admin dashboard for profile approval and oversight, and a centralized backend API.',
+    solution:
+      'Delivered structured multi-step profile creation, partner preference filtering, interest/shortlist workflows, and role-based admin moderation tools.',
+    metrics: [
+      { label: 'Platform Architecture', value: '3 Apps' },
+      { label: 'Profile Moderation', value: 'Admin Verified' },
+      { label: 'Access Control', value: 'Privacy-First' },
+    ],
+    techUsed: ['React', 'TypeScript', 'Admin Dashboard', 'REST API', 'Responsive Web UI'],
+    gallery: [],
+    published: true,
+  },
 ];
 
 export const TESTIMONIALS_DATA: TestimonialItem[] = [

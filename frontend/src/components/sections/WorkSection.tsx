@@ -53,6 +53,28 @@ const CASE_STUDIES: CaseStudy[] = [
       'Smooth mobile experience for thousands of students and parents',
     ],
   },
+  {
+    id: 'padmashali-matrimony',
+    category: 'Web & Mobile Apps',
+    statusLabel: 'Live Platform',
+    title: 'Padmashali Matrimony — Community Matchmaking Platform',
+    description:
+      'Designed and built a full-stack community matrimony platform with a member portal, dedicated admin moderation console, and secure backend API for verified matchmaking.',
+    outcomes: [
+      'Client & Admin Portals',
+      'Verified Profiles',
+      'Smart Match Filters',
+    ],
+    challenge:
+      'Community members needed a trustworthy, privacy-focused digital space to discover compatible matches without relying on scattered WhatsApp groups or unverified spreadsheets.',
+    solution:
+      'We engineered a three-part platform—member web app, admin verification console, and RESTful backend—featuring structured profile onboarding, preference-based search, and admin-approved visibility.',
+    results: [
+      'Separated member experience and admin moderation into dedicated apps for cleaner operations',
+      'Structured profile verification and privacy controls to protect member contact details',
+      'Fast, mobile-responsive matchmaking flow with multi-criteria partner filtering',
+    ],
+  },
 ];
 
 export function WorkSection() {

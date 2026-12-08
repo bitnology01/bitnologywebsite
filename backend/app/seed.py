@@ -75,33 +75,59 @@ def seed_all(db: Session) -> None:
         )
 
     if db.query(Project).count() == 0:
-        db.add(
-            Project(
-                title="Walchand Institute of Technology (WIT) Website Contribution",
-                client="Walchand Institute of Technology, Solapur",
-                owner_name="Lead Architect",
-                due_date="2025-11-15",
-                status="Delivered",
-                progress=100,
-            )
+        db.add_all(
+            [
+                Project(
+                    title="Walchand Institute of Technology (WIT) Website Contribution",
+                    client="Walchand Institute of Technology, Solapur",
+                    owner_name="Lead Architect",
+                    due_date="2025-11-15",
+                    status="Delivered",
+                    progress=100,
+                ),
+                Project(
+                    title="Padmashali Matrimony Platform",
+                    client="Padmashali Community",
+                    owner_name="Lead Architect",
+                    due_date="2026-12-01",
+                    status="Delivered",
+                    progress=100,
+                ),
+            ]
         )
 
     if db.query(CaseStudy).count() == 0:
-        db.add(
-            CaseStudy(
-                slug="wit-solapur-official-website",
-                title="Walchand Institute of Technology, Solapur — Official Website Contribution",
-                client="Walchand Institute of Technology, Solapur (SAPDJ Pathshala Trust)",
-                industry="Higher Education",
-                service="Web and Mobile Development",
-                summary="Contributing to the official web presence of an autonomous engineering institute established in 1983, presenting seven engineering programs and campus announcements.",
-                content="[WHAT_WE_BUILT] | [OUR_ROLE] | [RESULTS]",
-                tech_used="[TECH_USED_1], [TECH_USED_2], Responsive UI",
-                live_url="https://witsolapur.org/",
-                post_url="",
-                image_url="/assets/wit/preview-1.png",
-                published=True,
-            )
+        db.add_all(
+            [
+                CaseStudy(
+                    slug="wit-solapur-official-website",
+                    title="Walchand Institute of Technology, Solapur — Official Website Contribution",
+                    client="Walchand Institute of Technology, Solapur (SAPDJ Pathshala Trust)",
+                    industry="Higher Education",
+                    service="Web and Mobile Development",
+                    summary="Contributing to the official web presence of an autonomous engineering institute established in 1983, presenting seven engineering programs and campus announcements.",
+                    content="[WHAT_WE_BUILT] | [OUR_ROLE] | [RESULTS]",
+                    tech_used="[TECH_USED_1], [TECH_USED_2], Responsive UI",
+                    live_url="https://witsolapur.org/",
+                    post_url="",
+                    image_url="/assets/wit/preview-1.png",
+                    published=True,
+                ),
+                CaseStudy(
+                    slug="padmashali-matrimony",
+                    title="Padmashali Matrimony — Community Matchmaking Platform",
+                    client="Padmashali Community",
+                    industry="Community & Matrimony",
+                    service="Web and Mobile Development",
+                    summary="Full-stack community matrimony platform comprising a member portal, an admin verification console, and a secure backend API for privacy-first matchmaking.",
+                    content="Decoupled client, admin, and backend architecture with verified profiles, partner preference filters, and privacy controls.",
+                    tech_used="React, TypeScript, Admin Dashboard, REST API, Responsive Web UI",
+                    live_url="",
+                    post_url="",
+                    image_url="",
+                    published=True,
+                ),
+            ]
         )
 
     if db.query(Service).count() == 0:
