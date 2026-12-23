@@ -19,7 +19,6 @@ import { CountUp } from '@/components/ui/CountUp';
 import { HeroSystemVisual } from '@/components/HeroSystemVisual';
 import { ServicesSection } from '@/components/sections/ServicesSection';
 import { AboutSection } from '@/components/sections/AboutSection';
-import { TestimonialsSection } from '@/components/sections/TestimonialsSection';
 import { WorkSection } from '@/components/sections/WorkSection';
 import { FaqSection } from '@/components/sections/FaqSection';
 import { ContactSection } from '@/components/sections/ContactSection';
@@ -259,9 +258,6 @@ export default function HomePage() {
 
       {/* 3. ABOUT BITNOLOGY SOLUTIONS (#about) */}
       <AboutSection />
-
-      {/* 5. TESTIMONIALS & IMPACT */}
-      <TestimonialsSection />
 
       {/* 6. WORK / PORTFOLIO */}
       <WorkSection />

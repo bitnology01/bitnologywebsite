@@ -17,6 +17,7 @@ import {
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { api } from '@/lib/api';
+import { getVisitorKey } from '@/lib/visitorTracker';
 import { useToast } from '@/components/ui/Toast';
 
 const SERVICE_OPTIONS = [
@@ -44,7 +45,7 @@ const contactSchema = z.object({
   budget_range: z.string().min(2, 'Please select a budget range'),
   message: z
     .string()
-    .min(10, 'Please share at least 10 characters about your project')
+    .min(2, 'Please share at least 2 characters about your project')
     .max(2000, 'Message must be under 2000 characters'),
   website_hp: z.string().optional(),
 });
@@ -90,7 +91,7 @@ export default function ContactPage() {
 
   const onSubmit = async (values: ContactFormValues) => {
     try {
-      await api.submitContact(values);
+      await api.submitContact({ ...values, visitor_key: getVisitorKey() });
       setSubmitted(true);
       reset({
         service: 'Web and Mobile Development',

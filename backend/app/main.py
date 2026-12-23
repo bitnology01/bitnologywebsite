@@ -104,7 +104,7 @@ class ContactRequest(BaseModel):
     phone: str = ""
     service: str = Field(..., min_length=2, max_length=120)
     budget_range: str = Field(default="Flexible", max_length=60)
-    message: str = Field(..., min_length=10, max_length=2000)
+    message: str = Field(..., min_length=2, max_length=2000)
     website_hp: str = ""  # Honeypot
     visitor_key: str = ""
 

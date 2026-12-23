@@ -72,11 +72,12 @@ export function ContactSection() {
           : message.trim(),
         visitor_key: getVisitorKey(),
       });
-    } catch {
-      // Show friendly confirmation even when running without backend
+      setSubmitted(true);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to send message right now.';
+      setError(msg);
     } finally {
       setSubmitting(false);
-      setSubmitted(true);
     }
   };
 
