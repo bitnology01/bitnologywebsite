@@ -22,10 +22,7 @@ import { AboutSection } from '@/components/sections/AboutSection';
 import { WorkSection } from '@/components/sections/WorkSection';
 import { FaqSection } from '@/components/sections/FaqSection';
 import { ContactSection } from '@/components/sections/ContactSection';
-import {
-  SERVICES_DATA,
-  TESTIMONIALS_DATA,
-} from '@/data/siteData';
+import { SERVICES_DATA } from '@/data/siteData';
 import { TECH_ITEMS } from '@/components/TechLogos';
 
 const ICON_MAP: Record<string, typeof Code2> = {
