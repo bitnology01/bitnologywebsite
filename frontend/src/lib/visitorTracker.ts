@@ -3,7 +3,12 @@ import { useLocation } from 'react-router-dom';
 
 const VISITOR_KEY_STORAGE = 'bitnology_visitor_key';
 const SESSION_KEY_STORAGE = 'bitnology_session_key';
-const API_V1 = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
+function resolveApiV1(): string {
+  const raw = (import.meta.env.VITE_API_BASE_URL || '/api/v1').trim().replace(/\/+$/, '');
+  return raw.endsWith('/api/v1') ? raw : `${raw}/api/v1`;
+}
+
+const API_V1 = resolveApiV1();
 const TRACK_ENDPOINT = `${API_V1}/visitors/track`;
 
 function createId(): string {

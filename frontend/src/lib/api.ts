@@ -1,4 +1,9 @@
-const API_V1 = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
+function resolveApiV1(): string {
+  const raw = (import.meta.env.VITE_API_BASE_URL || '/api/v1').trim().replace(/\/+$/, '');
+  return raw.endsWith('/api/v1') ? raw : `${raw}/api/v1`;
+}
+
+const API_V1 = resolveApiV1();
 
 export function getAccessToken(): string | null {
   return localStorage.getItem('bitnology_access_token');
