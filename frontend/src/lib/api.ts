@@ -188,4 +188,28 @@ export const api = {
       }>;
     }>;
   },
+
+  clearVisitorLogs: async (token: string) => {
+    const res = await fetch(`${API_V1}/visitor-insights/visitors`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      throw new Error(text || `HTTP ${res.status}`);
+    }
+    return res.json() as Promise<{ ok: boolean; deleted_visitors: number; deleted_sessions: number }>;
+  },
+
+  clearContactMessages: async (token: string) => {
+    const res = await fetch(`${API_V1}/visitor-insights/messages`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      throw new Error(text || `HTTP ${res.status}`);
+    }
+    return res.json() as Promise<{ ok: boolean; deleted_messages: number }>;
+  },
 };

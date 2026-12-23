@@ -757,4 +757,32 @@ def get_visitor_insights(
     }
 
 
+@v1.delete("/visitor-insights/visitors")
+def clear_visitor_logs(
+    db: Session = Depends(get_db),
+    _insights: dict = Depends(require_insights_token),
+):
+    deleted_sessions = db.query(VisitorSession).delete()
+    deleted_visitors = db.query(Visitor).delete()
+    db.commit()
+    return {
+        "ok": True,
+        "deleted_visitors": deleted_visitors,
+        "deleted_sessions": deleted_sessions,
+    }
+
+
+@v1.delete("/visitor-insights/messages")
+def clear_contact_messages(
+    db: Session = Depends(get_db),
+    _insights: dict = Depends(require_insights_token),
+):
+    deleted_messages = db.query(Lead).delete()
+    db.commit()
+    return {
+        "ok": True,
+        "deleted_messages": deleted_messages,
+    }
+
+
 app.include_router(v1)

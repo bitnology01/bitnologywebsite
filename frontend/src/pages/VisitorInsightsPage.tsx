@@ -14,6 +14,7 @@ import {
   RefreshCw,
   Reply,
   Search,
+  Trash2,
   UserCheck,
   Users,
 } from 'lucide-react';
@@ -84,6 +85,8 @@ export default function VisitorInsightsPage() {
 
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
+  const [clearingVisitors, setClearingVisitors] = useState(false);
+  const [clearingMessages, setClearingMessages] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [data, setData] = useState<VisitorInsightsResponse | null>(null);
   const [expandedId, setExpandedId] = useState<number | null>(null);
@@ -121,6 +124,41 @@ export default function VisitorInsightsPage() {
     },
     [handleLock]
   );
+
+  const handleClearVisitors = async () => {
+    if (!token) return;
+    if (!window.confirm('Clear all visitor logs and session history? This cannot be undone.')) {
+      return;
+    }
+    setClearingVisitors(true);
+    setLoadError('');
+    try {
+      await api.clearVisitorLogs(token);
+      setExpandedId(null);
+      await fetchInsights(token, search);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : 'Failed to clear visitor logs');
+    } finally {
+      setClearingVisitors(false);
+    }
+  };
+
+  const handleClearMessages = async () => {
+    if (!token) return;
+    if (!window.confirm('Clear all contact messages? This cannot be undone.')) {
+      return;
+    }
+    setClearingMessages(true);
+    setLoadError('');
+    try {
+      await api.clearContactMessages(token);
+      await fetchInsights(token, search);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : 'Failed to clear contact messages');
+    } finally {
+      setClearingMessages(false);
+    }
+  };
 
   useEffect(() => {
     if (token) {
@@ -222,7 +260,15 @@ export default function VisitorInsightsPage() {
               Real-time visitor counts, active attention time, IP addresses, locations, and names linked from contact inquiries.
             </p>
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              onClick={handleClearVisitors}
+              disabled={clearingVisitors || loading}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 disabled:opacity-50 text-red-400 px-3 py-2 text-xs font-medium transition-colors cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              {clearingVisitors ? 'Clearing...' : 'Clear Visitors'}
+            </button>
             <button
               onClick={() => fetchInsights(token, search)}
               disabled={loading}
@@ -458,7 +504,7 @@ export default function VisitorInsightsPage() {
         </div>
 
         <section className="space-y-4 pt-2">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold tracking-tight flex items-center gap-2">
                 <MessageSquare className="w-5 h-5 text-emerald-400" />
@@ -471,6 +517,14 @@ export default function VisitorInsightsPage() {
                 Messages submitted through the website contact form. Click Reply to open Gmail with a pre-filled draft.
               </p>
             </div>
+            <button
+              onClick={handleClearMessages}
+              disabled={clearingMessages || loading || messages.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 disabled:opacity-50 text-red-400 px-3 py-2 text-xs font-medium transition-colors cursor-pointer self-start sm:self-auto"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              {clearingMessages ? 'Clearing...' : 'Clear Messages'}
+            </button>
           </div>
 
           {messages.length === 0 ? (

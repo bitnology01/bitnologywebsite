@@ -177,3 +177,28 @@ def test_visitor_tracking_and_insights_auth():
         matched_msgs = [m for m in body["messages"] if m["email"] == "alice@example.com"]
         assert len(matched_msgs) == 1
         assert matched_msgs[0]["name"] == "Alice Visitor"
+
+        # Clear visitors & messages (requires insights token)
+        assert client.delete("/api/v1/visitor-insights/visitors").status_code == 401
+        assert client.delete("/api/v1/visitor-insights/messages").status_code == 401
+
+        clr_v = client.delete(
+            "/api/v1/visitor-insights/visitors",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert clr_v.status_code == 200
+        assert clr_v.json()["ok"] is True
+
+        clr_m = client.delete(
+            "/api/v1/visitor-insights/messages",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert clr_m.status_code == 200
+        assert clr_m.json()["ok"] is True
+
+        after = client.get(
+            "/api/v1/visitor-insights",
+            headers={"Authorization": f"Bearer {token}"},
+        ).json()
+        assert after["summary"]["total_visitors"] == 0
+        assert after["messages"] == []
