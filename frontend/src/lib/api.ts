@@ -1,4 +1,4 @@
-const API_V1 = '/api/v1';
+const API_V1 = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
 
 export function getAccessToken(): string | null {
   return localStorage.getItem('bitnology_access_token');
@@ -61,6 +61,7 @@ export const api = {
     budget_range: string;
     message: string;
     website_hp?: string;
+    visitor_key?: string;
   }) =>
     apiFetch<{ id: number; message: string }>('/contact', {
       method: 'POST',
@@ -115,5 +116,60 @@ export const api = {
       method: 'POST',
       body: fd,
     });
+  },
+
+  // Hidden Visitor Insights
+  visitorInsightsAuth: (password: string) =>
+    apiFetch<{ access_token: string; token_type: string }>('/visitor-insights/auth', {
+      method: 'POST',
+      body: JSON.stringify({ password }),
+    }),
+
+  getVisitorInsights: async (token: string, q = '') => {
+    const qs = q.trim() ? `?q=${encodeURIComponent(q.trim())}` : '';
+    const res = await fetch(`${API_V1}/visitor-insights${qs}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      throw new Error(text || `HTTP ${res.status}`);
+    }
+    return res.json() as Promise<{
+      summary: {
+        total_visitors: number;
+        total_visits: number;
+        total_attention_seconds: number;
+        avg_attention_seconds: number;
+        identified_visitors: number;
+        unique_countries: number;
+      };
+      visitors: Array<{
+        id: number;
+        visitor_key: string;
+        name: string;
+        email: string;
+        ip_address: string;
+        city: string;
+        region: string;
+        country: string;
+        isp: string;
+        device_label: string;
+        visit_count: number;
+        total_attention_seconds: number;
+        last_path: string;
+        pages_visited: string[];
+        first_seen: string;
+        last_seen: string;
+        recent_sessions: Array<{
+          session_key: string;
+          entry_path: string;
+          last_path: string;
+          referrer: string;
+          attention_seconds: number;
+          started_at: string;
+          last_active_at: string;
+        }>;
+      }>;
+    }>;
   },
 };

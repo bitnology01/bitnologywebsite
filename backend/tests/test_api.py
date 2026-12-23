@@ -91,3 +91,85 @@ def test_auth_and_admin_crud():
         rem = client.delete(f"/api/v1/projects/{pid}", headers=headers)
         assert rem.status_code == 200
         assert rem.json()["deleted"] is True
+
+
+def test_visitor_tracking_and_insights_auth():
+    with TestClient(app) as client:
+        # Unauthenticated insights request should fail
+        unauth = client.get("/api/v1/visitor-insights")
+        assert unauth.status_code == 401
+
+        # Wrong password should fail
+        bad_auth = client.post(
+            "/api/v1/visitor-insights/auth",
+            json={"password": "wrong-password-123"},
+        )
+        assert bad_auth.status_code == 401
+
+        # Track visitor visits & attention time
+        t1 = client.post(
+            "/api/v1/visitors/track",
+            json={
+                "visitor_key": "test-visitor-001",
+                "session_key": "test-session-001",
+                "path": "/",
+                "referrer": "https://google.com",
+                "attention_delta_seconds": 12,
+            },
+        )
+        assert t1.status_code == 200
+        assert t1.json()["ok"] is True
+
+        # Second session for same visitor increments visit_count and attention
+        t2 = client.post(
+            "/api/v1/visitors/track",
+            json={
+                "visitor_key": "test-visitor-001",
+                "session_key": "test-session-002",
+                "path": "/work",
+                "referrer": "",
+                "attention_delta_seconds": 30,
+            },
+        )
+        assert t2.status_code == 200
+
+        # Submit contact form with visitor_key to link name & email
+        contact = client.post(
+            "/api/v1/contact",
+            json={
+                "name": "Alice Visitor",
+                "email": "alice@example.com",
+                "service": "Automate manual work",
+                "budget_range": "Flexible",
+                "message": "Testing visitor name linking from contact form.",
+                "website_hp": "",
+                "visitor_key": "test-visitor-001",
+            },
+        )
+        assert contact.status_code == 201
+
+        # Unlock insights with env password
+        from app.config import VISITOR_INSIGHTS_PASSWORD
+
+        ok_auth = client.post(
+            "/api/v1/visitor-insights/auth",
+            json={"password": VISITOR_INSIGHTS_PASSWORD},
+        )
+        assert ok_auth.status_code == 200
+        token = ok_auth.json()["access_token"]
+
+        insights = client.get(
+            "/api/v1/visitor-insights?q=Alice",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert insights.status_code == 200
+        body = insights.json()
+        assert body["summary"]["total_visitors"] >= 1
+        matched = [v for v in body["visitors"] if v["visitor_key"] == "test-visitor-001"]
+        assert len(matched) == 1
+        v = matched[0]
+        assert v["name"] == "Alice Visitor"
+        assert v["email"] == "alice@example.com"
+        assert v["visit_count"] >= 2
+        assert v["total_attention_seconds"] >= 42
+        assert "/work" in v["pages_visited"]

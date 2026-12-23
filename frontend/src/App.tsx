@@ -9,6 +9,7 @@ import { Footer } from '@/components/sections/Footer';
 import { CursorBubble } from '@/components/ui/CursorBubble';
 import { AdminLogin } from '@/features/admin/AdminLogin';
 import { api, getAccessToken } from '@/lib/api';
+import { VisitorTracker } from '@/lib/visitorTracker';
 
 const HomePage = lazy(() => import('@/pages/HomePage'));
 const ServicesPage = lazy(() => import('@/pages/ServicesPage'));
@@ -29,6 +30,7 @@ const AdminDashboard = lazy(() =>
     default: m.AdminDashboard,
   }))
 );
+const VisitorInsightsPage = lazy(() => import('@/pages/VisitorInsightsPage'));
 
 const queryClient = new QueryClient();
 
@@ -96,6 +98,7 @@ function PublicLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="relative min-h-screen flex flex-col bg-[var(--bg-0)] text-[var(--text-0)]">
+      <VisitorTracker />
       <CursorBubble />
       <Navbar />
       <div className="relative z-10 flex-1">{children}</div>
@@ -183,6 +186,7 @@ export default function App() {
                   }
                 />
                 <Route path="/admin" element={<AdminRoute />} />
+                <Route path="/visitor-insights" element={<VisitorInsightsPage />} />
                 <Route
                   path="/404"
                   element={

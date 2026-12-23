@@ -18,6 +18,7 @@ services:
       DATABASE_URL: postgresql://bitnology:bitnology_dev_password@db:5432/bitnology
       JWT_SECRET: change-me-in-production
       CORS_ORIGINS: http://localhost:5173
+      VISITOR_INSIGHTS_PASSWORD: ${VISITOR_INSIGHTS_PASSWORD:-BitnologyInsights@2026}
     depends_on:
       - db
 

@@ -9,6 +9,7 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { getVisitorKey } from '@/lib/visitorTracker';
 
 const CONTACT_EMAIL = 'bitnology01@gmail.com';
 const WHATSAPP_CONTACTS = [
@@ -69,6 +70,7 @@ export function ContactSection() {
         message: company.trim()
           ? `Company: ${company.trim()}\n\n${message.trim()}`
           : message.trim(),
+        visitor_key: getVisitorKey(),
       });
     } catch {
       // Show friendly confirmation even when running without backend

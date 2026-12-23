@@ -93,3 +93,40 @@ class TeamMember(Base):
     role: Mapped[str] = mapped_column(String(120), nullable=False)
     bio: Mapped[str] = mapped_column(Text, nullable=False)
     avatar_url: Mapped[str] = mapped_column(String(255), default="")
+
+
+class Visitor(Base):
+    __tablename__ = "visitors"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    visitor_key: Mapped[str] = mapped_column(String(80), unique=True, index=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(120), default="")
+    email: Mapped[str] = mapped_column(String(160), default="")
+    ip_address: Mapped[str] = mapped_column(String(64), default="", index=True)
+    city: Mapped[str] = mapped_column(String(120), default="")
+    region: Mapped[str] = mapped_column(String(120), default="")
+    country: Mapped[str] = mapped_column(String(120), default="")
+    isp: Mapped[str] = mapped_column(String(160), default="")
+    user_agent: Mapped[str] = mapped_column(String(512), default="")
+    device_label: Mapped[str] = mapped_column(String(120), default="")
+    visit_count: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    total_attention_seconds: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    last_path: Mapped[str] = mapped_column(String(255), default="/")
+    pages_visited: Mapped[str] = mapped_column(Text, default="[]")
+    first_seen: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    last_seen: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class VisitorSession(Base):
+    __tablename__ = "visitor_sessions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    session_key: Mapped[str] = mapped_column(String(80), unique=True, index=True, nullable=False)
+    visitor_key: Mapped[str] = mapped_column(String(80), index=True, nullable=False)
+    ip_address: Mapped[str] = mapped_column(String(64), default="")
+    entry_path: Mapped[str] = mapped_column(String(255), default="/")
+    last_path: Mapped[str] = mapped_column(String(255), default="/")
+    referrer: Mapped[str] = mapped_column(String(255), default="")
+    attention_seconds: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    started_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    last_active_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)

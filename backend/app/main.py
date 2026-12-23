@@ -1,8 +1,10 @@
+import hmac
 import smtplib
 import time
 import uuid
 from collections import defaultdict
 from contextlib import asynccontextmanager
+from datetime import datetime
 from email.message import EmailMessage
 from typing import Optional
 
@@ -27,10 +29,30 @@ from app.config import (
     SMTP_PORT,
     SMTP_USER,
     UPLOAD_DIR,
+    VISITOR_INSIGHTS_PASSWORD,
 )
 from app.db import Base, SessionLocal, engine, get_db
-from app.models import CaseStudy, Lead, Project, Service, TeamMember, Testimonial, User
+from app.models import (
+    CaseStudy,
+    Lead,
+    Project,
+    Service,
+    TeamMember,
+    Testimonial,
+    User,
+    Visitor,
+    VisitorSession,
+)
 from app.seed import seed_all
+from app.visitors import (
+    create_insights_token,
+    get_client_ip,
+    lookup_ip_location,
+    merge_pages_visited,
+    parse_pages_visited,
+    parse_user_agent,
+    require_insights_token,
+)
 
 # In-memory sliding window rate limiter for public contact endpoint
 _CONTACT_RATE_BUCKET: dict[str, list[float]] = defaultdict(list)
@@ -84,6 +106,21 @@ class ContactRequest(BaseModel):
     budget_range: str = Field(default="Flexible", max_length=60)
     message: str = Field(..., min_length=10, max_length=2000)
     website_hp: str = ""  # Honeypot
+    visitor_key: str = ""
+
+
+class VisitorTrackRequest(BaseModel):
+    visitor_key: str = Field(..., min_length=4, max_length=80)
+    session_key: str = Field(..., min_length=4, max_length=80)
+    path: str = Field(default="/", max_length=255)
+    referrer: str = Field(default="", max_length=255)
+    attention_delta_seconds: int = Field(default=0, ge=0, le=300)
+    name: str = Field(default="", max_length=120)
+    email: str = Field(default="", max_length=160)
+
+
+class VisitorInsightsAuthRequest(BaseModel):
+    password: str = Field(..., min_length=1, max_length=200)
 
 
 class LeadUpdate(BaseModel):
@@ -233,6 +270,27 @@ def submit_contact(
     db.add(lead)
     db.commit()
     db.refresh(lead)
+
+    # Link contact name/email to visitor profile if available
+    visitor = None
+    if payload.visitor_key.strip():
+        visitor = (
+            db.query(Visitor)
+            .filter(Visitor.visitor_key == payload.visitor_key.strip())
+            .first()
+        )
+    if not visitor and client_ip != "unknown":
+        visitor = (
+            db.query(Visitor)
+            .filter(Visitor.ip_address == client_ip)
+            .order_by(Visitor.last_seen.desc())
+            .first()
+        )
+    if visitor:
+        visitor.name = lead.name
+        visitor.email = lead.email
+        db.commit()
+
     _send_lead_email(lead)
     return {"id": lead.id, "message": "Inquiry received"}
 
@@ -476,6 +534,202 @@ async def upload_file(
     content = await file.read()
     dest.write_bytes(content)
     return {"filename": safe_name, "url": f"/uploads/{safe_name}"}
+
+
+# --- Visitor Tracking & Password-Gated Insights ---
+@v1.post("/visitors/track")
+def track_visitor(
+    payload: VisitorTrackRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    now = datetime.utcnow()
+    ip_address = get_client_ip(request)
+    user_agent = request.headers.get("user-agent", "")[:512]
+    clean_path = (payload.path or "/").strip()[:255] or "/"
+    delta = max(0, min(payload.attention_delta_seconds, 300))
+
+    visitor = (
+        db.query(Visitor)
+        .filter(Visitor.visitor_key == payload.visitor_key.strip())
+        .first()
+    )
+    session = (
+        db.query(VisitorSession)
+        .filter(VisitorSession.session_key == payload.session_key.strip())
+        .first()
+    )
+
+    if not visitor:
+        geo = lookup_ip_location(ip_address)
+        visitor = Visitor(
+            visitor_key=payload.visitor_key.strip(),
+            name=payload.name.strip(),
+            email=payload.email.strip(),
+            ip_address=ip_address,
+            city=geo["city"],
+            region=geo["region"],
+            country=geo["country"],
+            isp=geo["isp"],
+            user_agent=user_agent,
+            device_label=parse_user_agent(user_agent),
+            visit_count=1,
+            total_attention_seconds=delta,
+            last_path=clean_path,
+            pages_visited=merge_pages_visited("[]", clean_path),
+            first_seen=now,
+            last_seen=now,
+        )
+        db.add(visitor)
+    else:
+        if ip_address and ip_address != visitor.ip_address:
+            geo = lookup_ip_location(ip_address)
+            visitor.ip_address = ip_address
+            visitor.city = geo["city"]
+            visitor.region = geo["region"]
+            visitor.country = geo["country"]
+            visitor.isp = geo["isp"]
+        if user_agent and not visitor.user_agent:
+            visitor.user_agent = user_agent
+            visitor.device_label = parse_user_agent(user_agent)
+        if payload.name.strip():
+            visitor.name = payload.name.strip()
+        if payload.email.strip():
+            visitor.email = payload.email.strip()
+        if not session:
+            visitor.visit_count += 1
+        visitor.total_attention_seconds += delta
+        visitor.last_path = clean_path
+        visitor.pages_visited = merge_pages_visited(visitor.pages_visited, clean_path)
+        visitor.last_seen = now
+
+    if not session:
+        session = VisitorSession(
+            session_key=payload.session_key.strip(),
+            visitor_key=payload.visitor_key.strip(),
+            ip_address=ip_address,
+            entry_path=clean_path,
+            last_path=clean_path,
+            referrer=payload.referrer.strip()[:255],
+            attention_seconds=delta,
+            started_at=now,
+            last_active_at=now,
+        )
+        db.add(session)
+    else:
+        session.last_path = clean_path
+        session.attention_seconds += delta
+        session.last_active_at = now
+
+    db.commit()
+    return {"ok": True}
+
+
+@v1.post("/visitor-insights/auth")
+def authenticate_visitor_insights(payload: VisitorInsightsAuthRequest):
+    if not VISITOR_INSIGHTS_PASSWORD:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="VISITOR_INSIGHTS_PASSWORD is not configured in backend .env",
+        )
+    if not hmac.compare_digest(payload.password, VISITOR_INSIGHTS_PASSWORD):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect password",
+        )
+    return {
+        "access_token": create_insights_token(),
+        "token_type": "bearer",
+    }
+
+
+@v1.get("/visitor-insights")
+def get_visitor_insights(
+    q: Optional[str] = None,
+    limit: int = 200,
+    db: Session = Depends(get_db),
+    _insights: dict = Depends(require_insights_token),
+):
+    query = db.query(Visitor)
+    if q and q.strip():
+        like = f"%{q.strip()}%"
+        query = query.filter(
+            (Visitor.name.ilike(like))
+            | (Visitor.email.ilike(like))
+            | (Visitor.ip_address.ilike(like))
+            | (Visitor.city.ilike(like))
+            | (Visitor.country.ilike(like))
+        )
+
+    visitors = query.order_by(Visitor.last_seen.desc()).limit(max(1, min(limit, 500))).all()
+    all_visitors = db.query(Visitor).all()
+
+    total_visitors = len(all_visitors)
+    total_visits = sum(v.visit_count for v in all_visitors)
+    total_attention_seconds = sum(v.total_attention_seconds for v in all_visitors)
+    avg_attention_seconds = (
+        round(total_attention_seconds / total_visitors) if total_visitors else 0
+    )
+    identified_visitors = sum(1 for v in all_visitors if v.name.strip())
+    unique_countries = len(
+        {v.country for v in all_visitors if v.country and v.country not in ("Unknown", "Private Network")}
+    )
+
+    visitor_keys = [v.visitor_key for v in visitors]
+    sessions_by_visitor: dict[str, list[dict]] = defaultdict(list)
+    if visitor_keys:
+        sessions = (
+            db.query(VisitorSession)
+            .filter(VisitorSession.visitor_key.in_(visitor_keys))
+            .order_by(VisitorSession.started_at.desc())
+            .all()
+        )
+        for s in sessions:
+            if len(sessions_by_visitor[s.visitor_key]) < 5:
+                sessions_by_visitor[s.visitor_key].append(
+                    {
+                        "session_key": s.session_key,
+                        "entry_path": s.entry_path,
+                        "last_path": s.last_path,
+                        "referrer": s.referrer,
+                        "attention_seconds": s.attention_seconds,
+                        "started_at": s.started_at.isoformat(),
+                        "last_active_at": s.last_active_at.isoformat(),
+                    }
+                )
+
+    return {
+        "summary": {
+            "total_visitors": total_visitors,
+            "total_visits": total_visits,
+            "total_attention_seconds": total_attention_seconds,
+            "avg_attention_seconds": avg_attention_seconds,
+            "identified_visitors": identified_visitors,
+            "unique_countries": unique_countries,
+        },
+        "visitors": [
+            {
+                "id": v.id,
+                "visitor_key": v.visitor_key,
+                "name": v.name,
+                "email": v.email,
+                "ip_address": v.ip_address,
+                "city": v.city,
+                "region": v.region,
+                "country": v.country,
+                "isp": v.isp,
+                "device_label": v.device_label,
+                "visit_count": v.visit_count,
+                "total_attention_seconds": v.total_attention_seconds,
+                "last_path": v.last_path,
+                "pages_visited": parse_pages_visited(v.pages_visited),
+                "first_seen": v.first_seen.isoformat(),
+                "last_seen": v.last_seen.isoformat(),
+                "recent_sessions": sessions_by_visitor.get(v.visitor_key, []),
+            }
+            for v in visitors
+        ],
+    }
 
 
 app.include_router(v1)
