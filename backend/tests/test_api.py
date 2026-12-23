@@ -173,3 +173,7 @@ def test_visitor_tracking_and_insights_auth():
         assert v["visit_count"] >= 2
         assert v["total_attention_seconds"] >= 42
         assert "/work" in v["pages_visited"]
+
+        matched_msgs = [m for m in body["messages"] if m["email"] == "alice@example.com"]
+        assert len(matched_msgs) == 1
+        assert matched_msgs[0]["name"] == "Alice Visitor"

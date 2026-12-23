@@ -86,8 +86,8 @@ def seed_all(db: Session) -> None:
                     progress=100,
                 ),
                 Project(
-                    title="Padmashali Matrimony Platform",
-                    client="Padmashali Community",
+                    title="Namo Matrimony Platform",
+                    client="Namo Community",
                     owner_name="Lead Architect",
                     due_date="2026-12-01",
                     status="Delivered",
@@ -114,9 +114,9 @@ def seed_all(db: Session) -> None:
                     published=True,
                 ),
                 CaseStudy(
-                    slug="padmashali-matrimony",
-                    title="Padmashali Matrimony — Community Matchmaking Platform",
-                    client="Padmashali Community",
+                    slug="namo-matrimony",
+                    title="Namo Matrimony — Community Matchmaking Platform",
+                    client="Namo Community",
                     industry="Community & Matrimony",
                     service="Web and Mobile Development",
                     summary="Full-stack community matrimony platform comprising a member portal, an admin verification console, and a secure backend API for privacy-first matchmaking.",

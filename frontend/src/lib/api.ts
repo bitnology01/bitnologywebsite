@@ -175,6 +175,17 @@ export const api = {
           last_active_at: string;
         }>;
       }>;
+      messages: Array<{
+        id: number;
+        name: string;
+        email: string;
+        phone: string;
+        service: string;
+        budget_range: string;
+        message: string;
+        status: string;
+        created_at: string;
+      }>;
     }>;
   },
 };

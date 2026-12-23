@@ -664,6 +664,17 @@ def get_visitor_insights(
     visitors = query.order_by(Visitor.last_seen.desc()).limit(max(1, min(limit, 500))).all()
     all_visitors = db.query(Visitor).all()
 
+    lead_query = db.query(Lead)
+    if q and q.strip():
+        like = f"%{q.strip()}%"
+        lead_query = lead_query.filter(
+            (Lead.name.ilike(like))
+            | (Lead.email.ilike(like))
+            | (Lead.service.ilike(like))
+            | (Lead.message.ilike(like))
+        )
+    leads = lead_query.order_by(Lead.id.desc()).limit(max(1, min(limit, 200))).all()
+
     total_visitors = len(all_visitors)
     total_visits = sum(v.visit_count for v in all_visitors)
     total_attention_seconds = sum(v.total_attention_seconds for v in all_visitors)
@@ -728,6 +739,20 @@ def get_visitor_insights(
                 "recent_sessions": sessions_by_visitor.get(v.visitor_key, []),
             }
             for v in visitors
+        ],
+        "messages": [
+            {
+                "id": l.id,
+                "name": l.name,
+                "email": l.email,
+                "phone": l.phone,
+                "service": l.service,
+                "budget_range": l.budget_range,
+                "message": l.message,
+                "status": l.status,
+                "created_at": l.created_at.isoformat(),
+            }
+            for l in leads
         ],
     }
 

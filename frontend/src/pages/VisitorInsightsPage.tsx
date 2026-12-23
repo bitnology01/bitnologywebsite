@@ -7,8 +7,12 @@ import {
   Globe,
   Lock,
   LogOut,
+  Mail,
   MapPin,
+  MessageSquare,
+  Phone,
   RefreshCw,
+  Reply,
   Search,
   UserCheck,
   Users,
@@ -41,6 +45,29 @@ function formatDateTime(iso: string): string {
 function formatLocation(v: VisitorItem): string {
   const parts = [v.city, v.region, v.country].filter(Boolean);
   return parts.length > 0 ? parts.join(', ') : 'Unknown';
+}
+
+function buildGmailReplyUrl(msg: VisitorInsightsResponse['messages'][number]): string {
+  const subject = `Re: Your inquiry with Bitnology Solutions — ${msg.service || 'Project Inquiry'}`;
+  const body = [
+    `Hi ${msg.name || 'there'},`,
+    '',
+    `Welcome to Bitnology Solutions! Thank you for reaching out to us regarding "${msg.service || 'your project'}".`,
+    '',
+    'We have received your message and would love to understand your goals in more detail. How can we help you get started? Please reply to this email or let us know a convenient time for a quick call.',
+    '',
+    'Best regards,',
+    'Bitnology Solutions Team',
+  ].join('\n');
+
+  const params = new URLSearchParams({
+    view: 'cm',
+    fs: '1',
+    to: msg.email,
+    su: subject,
+    body,
+  });
+  return `https://mail.google.com/mail/?${params.toString()}`;
 }
 
 export default function VisitorInsightsPage() {
@@ -180,6 +207,7 @@ export default function VisitorInsightsPage() {
 
   const summary = data?.summary;
   const visitors = data?.visitors || [];
+  const messages = data?.messages || [];
 
   return (
     <div className="min-h-screen bg-[var(--bg-0)] text-[var(--text-0)] px-4 sm:px-8 py-8">
@@ -428,6 +456,91 @@ export default function VisitorInsightsPage() {
             </table>
           </div>
         </div>
+
+        <section className="space-y-4 pt-2">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-semibold tracking-tight flex items-center gap-2">
+                <MessageSquare className="w-5 h-5 text-emerald-400" />
+                Contact Messages
+                <span className="ml-1 rounded-full bg-emerald-500/15 text-emerald-400 px-2.5 py-0.5 text-xs font-medium">
+                  {messages.length}
+                </span>
+              </h2>
+              <p className="text-xs text-[var(--text-2)] mt-0.5">
+                Messages submitted through the website contact form. Click Reply to open Gmail with a pre-filled draft.
+              </p>
+            </div>
+          </div>
+
+          {messages.length === 0 ? (
+            <div className="rounded-2xl border border-[var(--border-0)] bg-[var(--bg-1)] p-8 text-center text-sm text-[var(--text-2)]">
+              {loading ? 'Loading messages...' : 'No contact messages yet.'}
+            </div>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2">
+              {messages.map((m) => (
+                <div
+                  key={m.id}
+                  className="rounded-2xl border border-[var(--border-0)] bg-[var(--bg-1)] p-5 flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <div className="font-semibold text-[var(--text-0)]">{m.name}</div>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-2)] mt-1">
+                          <span className="inline-flex items-center gap-1 text-emerald-400">
+                            <Mail className="w-3.5 h-3.5" />
+                            {m.email}
+                          </span>
+                          {m.phone && (
+                            <span className="inline-flex items-center gap-1">
+                              <Phone className="w-3.5 h-3.5" />
+                              {m.phone}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <span className="shrink-0 rounded-full border border-[var(--border-0)] bg-[var(--bg-0)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-1)]">
+                        {m.status}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2 text-xs">
+                      <span className="rounded-md bg-sky-500/15 text-sky-400 px-2 py-0.5 font-medium">
+                        {m.service}
+                      </span>
+                      {m.budget_range && m.budget_range !== 'Not specified' && (
+                        <span className="rounded-md border border-[var(--border-0)] bg-[var(--bg-0)] px-2 py-0.5 text-[var(--text-1)]">
+                          Budget: {m.budget_range}
+                        </span>
+                      )}
+                    </div>
+
+                    <p className="rounded-xl border border-[var(--border-0)] bg-[var(--bg-0)]/60 p-3 text-sm text-[var(--text-1)] whitespace-pre-wrap leading-relaxed">
+                      {m.message}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--border-0)]">
+                    <span className="text-xs text-[var(--text-2)]">
+                      {formatDateTime(m.created_at)}
+                    </span>
+                    <a
+                      href={buildGmailReplyUrl(m)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-medium text-xs px-3.5 py-2 transition-colors"
+                    >
+                      <Reply className="w-3.5 h-3.5" />
+                      Reply in Gmail
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );

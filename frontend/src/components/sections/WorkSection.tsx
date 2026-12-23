@@ -54,10 +54,10 @@ const CASE_STUDIES: CaseStudy[] = [
     ],
   },
   {
-    id: 'padmashali-matrimony',
+    id: 'namo-matrimony',
     category: 'Web & Mobile Apps',
     statusLabel: 'Live Platform',
-    title: 'Padmashali Matrimony — Community Matchmaking Platform',
+    title: 'Namo Matrimony — Community Matchmaking Platform',
     description:
       'Designed and built a full-stack community matrimony platform with a member portal, dedicated admin moderation console, and secure backend API for verified matchmaking.',
     outcomes: [
